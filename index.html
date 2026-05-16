@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XO - اللعبة المغربية</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0D1F0F;--gold:#C9A84C;--gold2:#E8C547;--red:#C1272D;--emerald:#1B6B3A;--cream:#F5ECD7;--panel:rgba(10,20,10,0.88);--skin:#8B5E3C;--skin-light:#A67B5B;--djellaba:#F0E6D3;--fez:#C1272D;--font-title:'Amiri',serif;--font-body:'Tajawal',sans-serif;}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--font-body);background:var(--bg);color:var(--cream);}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background-image:linear-gradient(45deg,transparent 48%,rgba(201,168,76,0.08) 50%,transparent 52%),linear-gradient(-45deg,transparent 48%,rgba(201,168,76,0.08) 50%,transparent 52%),radial-gradient(circle at 25% 25%,rgba(201,168,76,0.04) 1px,transparent 1px),radial-gradient(circle at 75% 75%,rgba(201,168,76,0.04) 1px,transparent 1px);background-size:60px 60px,60px 60px,30px 30px,30px 30px;pointer-events:none;z-index:0;}
+.screen{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;flex-direction:column;align-items:center;justify-content:center;}
+.screen.active{display:flex;}
+.arch{display:inline-flex;align-items:center;justify-content:center;clip-path:polygon(12% 0%,88% 0%,100% 8%,100% 100%,0% 100%,0% 8%);border:none;cursor:pointer;transition:all .3s;text-decoration:none;font-family:var(--font-body);font-weight:700;}
+.arch:hover{filter:brightness(1.15);transform:translateY(-2px);}
+.arch-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--bg);padding:14px 36px;font-size:1.1rem;box-shadow:0 4px 20px rgba(201,168,76,0.3);}
+.arch-gold:hover{box-shadow:0 6px 30px rgba(201,168,76,0.5);}
+.arch-outline{background:transparent;border:2px solid var(--gold);color:var(--gold);padding:12px 28px;font-size:1rem;}
+.arch-outline:hover{background:rgba(201,168,76,0.1);}
+#loadingScreen{z-index:100;background:var(--bg);}
+.loading-spinner{width:50px;height:50px;border:4px solid rgba(201,168,76,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:20px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:var(--font-title);color:var(--gold);font-size:1.2rem;}
+
+/* ONBOARDING */
+.onboard-screen{position:fixed;top:0;left:0;width:100%;height:100%;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:var(--bg);}
+.onboard-screen.active{display:flex;}
+.onboard-bg{position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,rgba(13,31,15,0.5)0%,var(--bg)100%);z-index:-1;}
+.khima{background:linear-gradient(135deg,rgba(201,168,76,0.12),rgba(201,168,76,0.06));border:2px solid var(--gold);clip-path:polygon(8% 0%,92% 0%,100% 15%,100% 100%,0% 100%,0% 15%);padding:18px 32px;margin-bottom:20px;max-width:420px;width:90%;text-align:center;position:relative;}
+.khima::before,.khima::after{content:'★';position:absolute;color:var(--gold);font-size:1rem;top:6px;animation:spinStar 4s linear infinite;}
+.khima::before{left:15px;}.khima::after{right:15px;animation-delay:2s;}
+@keyframes spinStar{to{transform:rotate(360deg)}}
+.khima-text{font-family:var(--font-title);font-size:1.3rem;color:var(--gold);line-height:1.5;}
+.khima-sub{font-family:var(--font-body);font-size:0.85rem;color:var(--cream);opacity:0.7;margin-top:6px;}
+
+/* CHARACTER */
+.character{position:relative;width:100px;height:140px;margin:10px auto;animation:float 2s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.character.wave{animation:wave 1s ease-in-out infinite;}
+@keyframes wave{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-5px) rotate(-5deg)}75%{transform:translateY(-5px) rotate(5deg)}}
+.character.jump{animation:jump .6s ease;}
+@keyframes jump{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-30px) scale(1.1)}100%{transform:translateY(0) scale(1)}}
+.character.shake{animation:shake .5s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.character.point-up{animation:pointUp 1.5s ease-in-out infinite;}
+@keyframes pointUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-10deg)}}
+.character.chest-out{animation:chestOut 1s ease-in-out infinite;}
+@keyframes chestOut{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-5px) scaleX(1.08)}}
+.character.tap-foot{animation:tapFoot .4s ease-in-out infinite;}
+@keyframes tapFoot{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-3deg)}}
+.character.happy{animation:happy .6s ease;}
+@keyframes happy{0%{transform:scale(1) rotate(0)}30%{transform:scale(1.15) rotate(-8deg)}60%{transform:scale(1.15) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.character.facepalm{animation:facepalm .8s ease;}
+@keyframes facepalm{0%{transform:translateY(0)}40%{transform:translateY(-5px) rotate(-15deg)}100%{transform:translateY(0) rotate(0)}}
+.character.shrug{animation:shrug 1s ease;}
+@keyframes shrug{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.character.clap{animation:clap .5s ease infinite;}
+@keyframes clap{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-5px) scaleX(1.12)}}
+.character.arms-open{animation:armsOpen 1s ease-in-out infinite;}
+@keyframes armsOpen{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-5px) scaleX(1.15)}}
+.char-body{position:relative;width:70px;height:100px;margin:0 auto;}
+.char-djellaba{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:68px;height:70px;background:linear-gradient(180deg,var(--djellaba),#E0D5C0);clip-path:polygon(10% 0%,90% 0%,100% 100%,0% 100%);border-radius:4px 4px 8px 8px;}
+.char-head{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:34px;height:36px;background:var(--skin);border-radius:50% 50% 45% 45%;z-index:2;}
+.char-eye{position:absolute;top:12px;width:5px;height:5px;background:#2D1B0E;border-radius:50%;}
+.char-eye.left{left:8px;}.char-eye.right{right:8px;}
+.char-mouth{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:8px;height:3px;border-bottom:2px solid #6D4C2E;border-radius:0 0 50% 50%;}
+.char-fez{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:28px;height:18px;background:var(--fez);border-radius:50% 50% 0 0;z-index:3;}
+.char-fez-tassel{position:absolute;top:4px;right:-8px;width:2px;height:14px;background:#222;border-radius:0 0 50% 50%;}
+.char-fez-tassel::after{content:'';position:absolute;bottom:-3px;left:-2px;width:6px;height:6px;background:#222;border-radius:50%;}
+.char-arm{position:absolute;top:20px;width:10px;height:38px;background:var(--skin);border-radius:5px;z-index:1;}
+.char-arm.left{left:-6px;transform:rotate(8deg);transform-origin:top center;}
+.char-arm.right{right:-6px;transform:rotate(-8deg);transform-origin:top center;}
+.char-arm.waving{animation:waveArm .6s ease-in-out infinite;transform-origin:top center;}
+@keyframes waveArm{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(-50deg)}}
+.char-arm.pointing{animation:pointArm 1.5s ease-in-out infinite;transform-origin:top center;}
+@keyframes pointArm{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(-60deg) translateY(-5px)}}
+.char-arm.hands-open{animation:openArms 1s ease-in-out infinite;transform-origin:top center;}
+@keyframes openArms{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(-80deg)}}
+.char-arm.chest{transform:rotate(40deg);}
+
+/* Onboard anims */
+#onboard1 .khima{animation:fadeInDown .6s ease both;}
+#onboard1 .character{animation:slideInLeft .5s ease both;}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeInDown{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+#onboard2 .khima{animation:fadeScale .5s ease both;}
+@keyframes fadeScale{from{opacity:0;transform:scale(0.8)}to{opacity:1;transform:scale(1)}}
+.onboard-btn-wrap{display:flex;flex-direction:column;gap:14px;margin-top:16px;align-items:center;}
+.onboard-btn-wrap .arch{animation:fadeUp .4s ease both;}
+.onboard-btn-wrap .arch:nth-child(2){animation-delay:.15s;}
+.onboard-btn-wrap .arch:nth-child(3){animation-delay:.25s;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.party-input-arch{background:rgba(201,168,76,0.06);border:2px solid var(--gold);clip-path:polygon(10% 0%,90% 0%,100% 12%,100% 100%,0% 100%,0% 12%);color:var(--cream);font-family:var(--font-body);font-size:1.3rem;letter-spacing:6px;text-align:center;text-transform:uppercase;padding:14px 20px;width:200px;outline:none;transition:all .3s;}
+.party-input-arch:focus{border-color:var(--gold2);box-shadow:0 0 20px rgba(201,168,76,0.2);}
+.party-input-arch::placeholder{font-size:0.9rem;letter-spacing:2px;color:rgba(245,236,215,0.3);}
+.party-code-frame{background:rgba(0,0,0,0.6);border:3px solid var(--gold);clip-path:polygon(8% 0%,92% 0%,100% 10%,100% 100%,0% 100%,0% 10%);padding:24px 40px;position:relative;margin:10px 0;}
+.party-code-frame .star-corner{position:absolute;color:var(--gold);font-size:1.2rem;}
+.party-code-frame .star-corner.tl{top:8px;left:12px;}.party-code-frame .star-corner.tr{top:8px;right:12px;}
+.party-code-frame .star-corner.bl{bottom:8px;left:12px;}.party-code-frame .star-corner.br{bottom:8px;right:12px;}
+.party-code-digits{font-family:var(--font-title);font-size:2.2rem;letter-spacing:10px;color:#FFE066;text-shadow:0 0 25px rgba(255,224,102,0.8),0 0 50px rgba(201,168,76,0.5);}
+.copy-btn{background:rgba(201,168,76,0.1);border:1px solid var(--gold);color:var(--gold);padding:8px 18px;border-radius:6px;cursor:pointer;font-family:var(--font-body);font-size:0.85rem;transition:all .3s;margin-top:10px;}
+.copy-btn:hover{background:var(--gold);color:var(--bg);}
+
+/* TTT BOARD */
+#tictactoeScreen{z-index:20;padding-top:50px;}
+.ttt-layout{display:flex;gap:20px;width:100%;max-width:900px;height:calc(100vh - 60px);padding:10px;align-items:center;justify-content:center;}
+.ttt-left{display:flex;flex-direction:column;align-items:center;gap:12px;}
+.ttt-board{display:grid;grid-template-columns:repeat(3,100px);gap:6px;padding:16px;border-radius:16px;background:rgba(201,168,76,0.04);border:2px solid rgba(201,168,76,0.2);position:relative;}
+.ttt-cell{width:100px;height:100px;background:rgba(201,168,76,0.04);border:1px solid rgba(201,168,76,0.15);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:2.2rem;transition:all .25s;position:relative;font-family:var(--font-title);}
+.ttt-cell:hover:not(:disabled){background:rgba(201,168,76,0.08);box-shadow:inset 0 0 20px rgba(201,168,76,0.05);}
+.ttt-cell:disabled{cursor:not-allowed;}
+.ttt-cell.x{color:var(--gold);text-shadow:0 0 15px rgba(201,168,76,0.3);}
+.ttt-cell.o{color:var(--emerald);text-shadow:0 0 15px rgba(27,107,58,0.3);}
+.ttt-cell.win{animation:pulseGold .8s ease infinite;}
+@keyframes pulseGold{0%,100%{box-shadow:0 0 10px rgba(201,168,76,0.2)}50%{box-shadow:0 0 25px rgba(201,168,76,0.5)}}
+.ttt-cell .xo-svg{width:44px;height:44px;}
+@keyframes stampIn{0%{transform:scale(0)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
+.ttt-info{text-align:center;}
+.ttt-turn{font-family:var(--font-title);font-size:1.2rem;color:var(--gold);margin-bottom:6px;}
+.ttt-score{font-size:0.9rem;color:var(--cream);opacity:0.7;}
+.ttt-mode-select{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;}
+.ttt-mode-select .arch{padding:10px 24px;font-size:0.95rem;}
+
+/* CHAT */
+.chat-panel{width:260px;max-height:460px;background:var(--panel);border:1px solid rgba(201,168,76,0.2);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(10px);}
+.chat-header{padding:12px 14px;border-bottom:1px solid rgba(201,168,76,0.15);display:flex;justify-content:space-between;align-items:center;background:rgba(201,168,76,0.04);}
+.chat-header h3{font-family:var(--font-title);color:var(--gold);font-size:0.95rem;}
+.chat-minimize{background:none;border:none;color:var(--gold);cursor:pointer;font-size:1rem;}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:100px;}
+.chat-msg{padding:8px 12px;border-radius:8px;font-size:0.82rem;max-width:88%;word-wrap:break-word;line-height:1.3;}
+.chat-msg.self{background:rgba(201,168,76,0.12);color:var(--gold);align-self:flex-end;border:1px solid rgba(201,168,76,0.15);}
+.chat-msg.opponent{background:rgba(27,107,58,0.12);color:var(--cream);align-self:flex-start;border:1px solid rgba(27,107,58,0.15);}
+.chat-msg.system{background:rgba(201,168,76,0.06);color:var(--gold);align-self:center;text-align:center;font-size:0.75rem;border:none;}
+.chat-input-group{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(201,168,76,0.1);}
+.chat-input{flex:1;padding:8px 12px;background:rgba(255,255,255,0.04);border:1px solid rgba(201,168,76,0.15);border-radius:6px;color:var(--cream);font-family:var(--font-body);font-size:0.85rem;outline:none;}
+.chat-input::placeholder{color:rgba(245,236,215,0.25);}
+.chat-send{padding:8px 14px;background:rgba(201,168,76,0.12);border:1px solid var(--gold);color:var(--gold);border-radius:6px;cursor:pointer;font-size:0.8rem;transition:all .3s;}
+.chat-send:hover{background:var(--gold);color:var(--bg);}
+
+/* RESULT */
+.result-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:80;display:none;align-items:center;justify-content:center;}
+.result-overlay.active{display:flex;}
+.result-modal{background:var(--panel);border:2px solid var(--gold);clip-path:polygon(8% 0%,92% 0%,100% 10%,100% 100%,0% 100%,0% 10%);padding:36px 40px;max-width:380px;width:90%;text-align:center;backdrop-filter:blur(15px);animation:modalIn .4s ease;}
+@keyframes modalIn{from{opacity:0;transform:scale(0.8)}to{opacity:1;transform:scale(1)}}
+.result-emoji{font-size:2.5rem;margin-bottom:8px;}
+.result-title{font-family:var(--font-title);font-size:1.6rem;color:var(--gold);margin-bottom:6px;}
+.result-sub{font-size:0.95rem;color:var(--cream);opacity:0.8;margin-bottom:18px;}
+.result-btns{display:flex;gap:12px;justify-content:center;}
+.result-btns .arch{padding:10px 22px;font-size:0.9rem;}
+
+/* TOP BAR */
+.top-bar{position:fixed;top:0;left:0;right:0;height:46px;z-index:30;background:rgba(13,31,15,0.85);backdrop-filter:blur(8px);border-bottom:1px solid rgba(201,168,76,0.1);display:none;align-items:center;justify-content:space-between;padding:0 16px;}
+.top-bar.active{display:flex;}
+.top-bar .back-btn{background:none;border:1px solid var(--gold);color:var(--gold);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:0.85rem;font-family:var(--font-body);}
+.top-bar .back-btn:hover{background:rgba(201,168,76,0.1);}
+.top-bar .title{font-family:var(--font-title);color:var(--gold);font-size:1rem;}
+.tb-right{display:flex;gap:10px;align-items:center;}
+.tb-btn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(201,168,76,0.2);background:transparent;color:var(--gold);cursor:pointer;font-size:0.9rem;display:flex;align-items:center;justify-content:center;transition:all .3s;}
+.tb-btn:hover{background:rgba(201,168,76,0.1);}
+.connection-dot{width:8px;height:8px;border-radius:50%;background:#ff4444;}
+.connection-dot.online{background:var(--emerald);}
+
+@media(max-width:768px){
+  .khima-text{font-size:1.1rem;}
+  .character{transform:scale(0.85);}
+  .onboard-btn-wrap .arch,.party-input-arch{font-size:0.9rem;padding:10px 18px;}
+  .party-code-digits{font-size:1.6rem;letter-spacing:6px;}
+  .ttt-layout{flex-direction:column;gap:10px;height:auto;padding-top:10px;}
+  .ttt-board{grid-template-columns:repeat(3,80px);gap:5px;padding:12px;}
+  .ttt-cell{width:80px;height:80px;font-size:1.8rem;}
+  .chat-panel{width:100%;max-height:140px;order:2;}
+  .ttt-left{order:1;}
+}
+@media(max-width:480px){
+  .khima{padding:14px 20px;}
+  .khima-text{font-size:0.95rem;}
+  .character{transform:scale(0.7);}
+  .ttt-board{grid-template-columns:repeat(3,68px);}
+  .ttt-cell{width:68px;height:68px;font-size:1.5rem;}
+  .result-modal{padding:24px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loadingScreen" class="screen active">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">... اللّٰه على هاد اللعبة</div>
+</div>
+
+<!-- ONBOARD 1: WELCOME -->
+<div id="onboard1" class="onboard-screen">
+  <div class="onboard-bg"></div>
+  <div class="character wave" id="c1">
+    <div class="char-body">
+      <div class="char-head">
+        <div class="char-eye left"></div><div class="char-eye right"></div>
+        <div class="char-mouth"></div>
+        <div class="char-fez"><div class="char-fez-tassel"></div></div>
+      </div>
+      <div class="char-arm left waving"></div>
+      <div class="char-arm right"></div>
+      <div class="char-djellaba"></div>
+    </div>
+  </div>
+  <div class="khima"><div class="khima-text">Mr7ba bik 3ndna awaldi 👋</div></div>
+  <button class="arch arch-gold" onclick="goOnboard(2)" style="margin-top:10px;">NEXT →</button>
+</div>
+
+<!-- ONBOARD 2: CHOICE -->
+<div id="onboard2" class="onboard-screen">
+  <div class="onboard-bg"></div>
+  <div class="character point-up" id="c2">
+    <div class="char-body">
+      <div class="char-head">
+        <div class="char-eye left"></div><div class="char-eye right"></div>
+        <div class="char-mouth"></div>
+        <div class="char-fez"><div class="char-fez-tassel"></div></div>
+      </div>
+      <div class="char-arm left pointing"></div>
+      <div class="char-arm right"></div>
+      <div class="char-djellaba"></div>
+    </div>
+  </div>
+  <div class="khima"><div class="khima-text">Wax 3ndk code dyal l party wla bghiti t9ade w7da?</div></div>
+  <div class="onboard-btn-wrap">
+    <button class="arch arch-gold" onclick="goOnboard('3a')">ah 3di 🔑</button>
+    <button class="arch arch-outline" onclick="startCreateParty()">bghit n9ad w7da 🎲</button>
+    <button class="arch arch-outline" onclick="startOffline()" style="font-size:0.85rem;padding:8px 18px;">nlbou bla party 🎮</button>
+  </div>
+</div>
+
+<!-- ONBOARD 3A: JOIN -->
+<div id="onboard3a" class="onboard-screen">
+  <div class="onboard-bg"></div>
+  <div class="character arms-open" id="c3a">
+    <div class="char-body">
+      <div class="char-head">
+        <div class="char-eye left"></div><div class="char-eye right"></div>
+        <div class="char-mouth"></div>
+        <div class="char-fez"><div class="char-fez-tassel"></div></div>
+      </div>
+      <div class="char-arm left hands-open"></div>
+      <div class="char-arm right"></div>
+      <div class="char-djellaba"></div>
+    </div>
+  </div>
+  <div class="khima"><div class="khima-text" id="joinMsg">ktiibe d5ya l code hna 🤗</div></div>
+  <input type="text" class="party-input-arch" id="joinCode" placeholder="XXXXXX" maxlength="6" style="margin:8px 0;">
+  <button class="arch arch-gold" id="joinBtn" disabled onclick="handleJoin()">d5l 🚀</button>
+  <button class="arch arch-outline" onclick="resetOnboard()" style="margin-top:10px;padding:8px 18px;font-size:0.85rem;">← rja3</button>
+</div>
+
+<!-- ONBOARD 3B: CREATE -->
+<div id="onboard3b" class="onboard-screen">
+  <div class="onboard-bg"></div>
+  <div class="character chest-out" id="c3b" style="margin-bottom:4px;">
+    <div class="char-body">
+      <div class="char-head">
+        <div class="char-eye left"></div><div class="char-eye right"></div>
+        <div class="char-mouth"></div>
+        <div class="char-fez"><div class="char-fez-tassel"></div></div>
+      </div>
+      <div class="char-arm left chest"></div>
+      <div class="char-arm right"></div>
+      <div class="char-djellaba"></div>
+    </div>
+  </div>
+  <div class="khima"><div class="khima-text" id="createMsg">hak pss l sahbik 😎</div></div>
+  <div class="party-code-frame">
+    <span class="star-corner tl">★</span><span class="star-corner tr">★</span>
+    <span class="star-corner bl">★</span><span class="star-corner br">★</span>
+    <div class="party-code-digits" id="codeDisplay">------</div>
+  </div>
+  <button class="copy-btn" id="copyBtn" onclick="copyCode()">📋 Copy Code</button>
+  <div class="khima-sub" style="margin-top:8px;">pss l sa7bik u d5l t9sir 😎</div>
+  <div class="khima-sub" id="waitMsg" style="margin-top:6px;font-size:0.8rem;min-height:24px;"></div>
+  <button class="arch arch-outline" onclick="resetOnboard()" style="margin-top:10px;padding:8px 18px;font-size:0.85rem;">← rja3</button>
+</div>
+
+<!-- TOP BAR -->
+<div class="top-bar" id="topBar">
+  <button class="back-btn" onclick="goMenu()">← rja3</button>
+  <div class="title">XO المغربية</div>
+  <div class="tb-right">
+    <div class="connection-dot" id="connDot"></div>
+    <button class="tb-btn" id="soundBtn">🔊</button>
+    <button class="tb-btn" id="musicBtn">🎵</button>
+  </div>
+</div>
+
+<!-- TTT SCREEN -->
+<div id="tictactoeScreen" class="screen">
+  <div class="ttt-layout">
+    <div class="ttt-left">
+      <div id="tttMode" class="ttt-mode-select" style="display:none;">
+        <button class="arch arch-gold" data-mode="ai">🤖 computer</button>
+        <button class="arch arch-outline" data-mode="local">👥 Local 1v1</button>
+      </div>
+      <div id="tttDiff" class="ttt-mode-select" style="display:none;">
+        <button class="arch arch-outline" data-diff="easy">سهلة</button>
+        <button class="arch arch-outline" data-diff="medium">متوسطة</button>
+        <button class="arch arch-outline" data-diff="hard">صعبة</button>
+      </div>
+      <div id="tttNames" style="display:none;">
+        <div style="display:flex;gap:10px;margin-bottom:10px;">
+          <input class="party-input-arch" id="nameX" placeholder="Player X" maxlength="20" style="width:130px;font-size:0.85rem;letter-spacing:1px;padding:10px 12px;">
+          <input class="party-input-arch" id="nameO" placeholder="Player O" maxlength="20" style="width:130px;font-size:0.85rem;letter-spacing:1px;padding:10px 12px;">
+        </div>
+        <button class="arch arch-gold" id="startLocal" style="padding:10px 24px;font-size:0.9rem;">Start</button>
+      </div>
+      <div class="ttt-board" id="tttBoard" style="display:none;">
+        <button class="ttt-cell" data-i="0"></button>
+        <button class="ttt-cell" data-i="1"></button>
+        <button class="ttt-cell" data-i="2"></button>
+        <button class="ttt-cell" data-i="3"></button>
+        <button class="ttt-cell" data-i="4"></button>
+        <button class="ttt-cell" data-i="5"></button>
+        <button class="ttt-cell" data-i="6"></button>
+        <button class="ttt-cell" data-i="7"></button>
+        <button class="ttt-cell" data-i="8"></button>
+      </div>
+      <div class="ttt-info" id="tttInfo" style="display:none;">
+        <div class="ttt-turn" id="tttTurn">X's Turn</div>
+        <div class="ttt-score" id="tttScore"></div>
+      </div>
+      <div id="gameChar" style="display:none;transform:scale(0.6);margin-top:6px;">
+        <div class="character" id="charFigure">
+          <div class="char-body">
+            <div class="char-head">
+              <div class="char-eye left"></div><div class="char-eye right"></div>
+              <div class="char-mouth"></div>
+              <div class="char-fez"><div class="char-fez-tassel"></div></div>
+            </div>
+            <div class="char-arm left"></div>
+            <div class="char-arm right"></div>
+            <div class="char-djellaba"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chat-panel" id="chatPanel" style="display:none;">
+      <div class="chat-header">
+        <h3>💬 pss l sa7bik</h3>
+        <button class="chat-minimize" id="chatMinBtn">⌄</button>
+      </div>
+      <div class="chat-msgs" id="chatMsgs"></div>
+      <div class="chat-input-group">
+        <input class="chat-input" id="chatInput" placeholder="Kteb chi haja...." maxlength="200">
+        <button class="chat-send" id="chatSend">pss</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT MODAL -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-modal">
+    <div class="result-emoji" id="resEmoji">🏆</div>
+    <div class="result-title" id="resTitle"></div>
+    <div class="result-sub" id="resSub"></div>
+    <div class="result-btns">
+      <button class="arch arch-gold" id="againBtn" style="padding:10px 22px;font-size:0.9rem;">t ziide؟ 🔄</button>
+      <button class="arch arch-outline" id="menuBtn" style="padding:10px 22px;font-size:0.9rem;">menu🏠</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== STATE ======
+const wsUrl=`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}`;
+const S={screen:'loading',gameMode:null,isHost:false,p1:'Host',p2:'Guest',sound:localStorage.getItem('xo_s')!=='off',music:localStorage.getItem('xo_m')!=='off',ws:null,connected:false,code:null};
+
+// ====== TTT ENGINE ======
+const T={
+  b:['','','','','','','','',''],t:'X',a:false,d:'medium',p1:'Player X',p2:'Player O',s:{x:0,o:0,d:0},
+  w:[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],
+  mv(i){
+    if(!T.a||T.b[i]!=='')return;
+    T.b[i]=T.t;board();sound('mv');
+    if(S.gameMode==='online'&&S.ws&&S.ws.readyState===1)S.ws.send(JSON.stringify({type:'move',i}));
+    const r=T.chk();if(r){T.en(r);if(r.w!=='draw')react(r.w==='X'?'excited':'sad');return;}
+    T.t=T.t==='X'?'O':'X';info();
+    if(T.t==='O'&&S.gameMode==='ai')setTimeout(()=>T.ai(),400);
+  },
+  ai(){
+    let m;
+    if(T.d==='easy')m=T.rnd();
+    else if(T.d==='medium')m=Math.random()<.5?T.mm():T.rnd();
+    else m=T.mm();
+    if(m!==null){T.b[m]='O';board();sound('mv');const r=T.chk();if(r){T.en(r);if(r.w==='O')react('sad');if(r.w==='X')react('excited');return;}T.t='X';info();}
+  },
+  rnd(){const e=T.b.map((v,i)=>v===''?i:null).filter(x=>x!==null);return e.length?e[Math.random()*e.length|0]:null;},
+  mm(b=T.b,mx=false){
+    const r=T.ev(b);if(r!==null)return r;
+    let best=null;const pl=mx?'O':'X',op=mx?'X':'O';
+    for(let i=0;i<9;i++){if(b[i]===''){b[i]=pl;const v=T.ev(b);if(v===null){const c=T.mm(b,!mx);if(best===null||(mx?c>best:c<best))best=i;}else{if(best===null||(mx&&v>0)||(!mx&&v<0))best=i;}b[i]='';}}
+    return best;
+  },
+  ev(b){for(let p of T.w){const[a,c,d]=p;if(b[a]&&b[a]===b[c]&&b[c]===b[d])return b[a]==='O'?10:-10;}if(b.every(c=>c!==''))return 0;return null;},
+  chk(){for(let p of T.w){const[a,c,d]=p;if(T.b[a]&&T.b[a]===T.b[c]&&T.b[c]===T.b[d])return{w:T.b[a],p};}if(T.b.every(c=>c!==''))return{w:'draw'};return null;},
+  en(r){
+    T.a=false;
+    if(r.p)r.p.forEach(i=>document.querySelectorAll('.ttt-cell')[i].classList.add('win'));
+    if(r.w==='draw'){T.s.d++;res('🤝','Marb7in kolchno nwaba!',drawMsg());sound('dr');react('shrug');}
+    else{r.w==='X'?T.s.x++:T.s.o++;const wn=r.w==='X'?T.p1:T.p2;
+      const iw=(S.gameMode==='online'&&((r.w==='X'&&S.isHost)||(r.w==='O'&&!S.isHost)))||(S.gameMode!=='online'&&r.w==='X');
+      res('🏆',`${wn} rb7at!`,winMsg());sound('win');react(iw?'excited':'sad');
+      if(S.gameMode==='online')chat(`🏆 ${wn} rb7at!`,'sys');}
+  },
+  rs(){T.b=['','','','','','','','',''];T.t='X';T.a=true;board();info();document.querySelectorAll('.ttt-cell').forEach(c=>c.classList.remove('win'));}
+};
+function board(){document.querySelectorAll('.ttt-cell').forEach((c,i)=>{c.innerHTML=T.b[i]==='X'?xSvg():T.b[i]==='O'?oSvg():'';c.disabled=T.b[i]!=='';});}
+function info(){const n=T.t==='X'?T.p1:T.p2;document.getElementById('tttTurn').textContent=`${n} ${T.t==='X'?'✖':'◯'}`;document.getElementById('tttScore').textContent=`${T.p1}(X):${T.s.x} ${T.p2}(O):${T.s.o} Draws:${T.s.d}`;}
+function xSvg(){return'<svg class="xo-svg" viewBox="0 0 40 40"><line x1="5" y1="5" x2="35" y2="35" stroke="#C9A84C" stroke-width="5" stroke-linecap="round"/><line x1="35" y1="5" x2="5" y2="35" stroke="#C9A84C" stroke-width="5" stroke-linecap="round"/></svg>';}
+function oSvg(){return'<svg class="xo-svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#1B6B3A" stroke-width="5"/><circle cx="20" cy="20" r="6" fill="none" stroke="#1B6B3A" stroke-width="2" opacity="0.4"/></svg>';}
+const winMsg=()=>['GG m9 🏆','waaaaala 🔥','nooobtik 🤣','nti l wa7d 🔥','ziydo b9a 😎'][Math.random()*5|0];
+const drawMsg=()=>['taa w7d mrbii7 kolchno nwaba 😄','saw z3ma 🤝','m9rin a s7abi 🤷'][Math.random()*3|0];
+
+// ====== SOUNDS ======
+let actx=null;
+function ac(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;}
+function sound(t){
+  if(!S.sound)return;const a=ac(),n=a.currentTime;
+  if(t==='win'){[...Array(5)].forEach((_,i)=>{const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=600+i*100;g.gain.setValueAtTime(.15,n+i*.12);g.gain.exponentialRampToValueAtTime(.01,n+i*.12+.2);o.start(n+i*.12);o.stop(n+i*.12+.2);});return;}
+  const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
+  let f=400,d=.12;
+  if(t==='tok'){f=600;d=.06;}
+  else if(t==='mv'){f=500;d=.08;o.type='square';}
+  else if(t==='dr'){f=450;d=.25;}
+  else if(t==='chat'){f=900;d=.05;}
+  g.gain.setValueAtTime(.15,n);g.gain.exponentialRampToValueAtTime(.01,n+d);
+  o.frequency.value=f;o.start(n);o.stop(n+d);
+}
+
+// ====== MUSIC (Web Audio API - Gnawa Loop) ======
+let _musicNodes=[],_musicTimer=null,_musicRunning=false;
+const BPM=88,BEAT=60000/BPM;
+function scheduleLoop(){
+  const a=ac();const now=a.currentTime;
+  const beatDur=BEAT/1000;const bar=beatDur*4;
+  const start=now+0.05;
+  // Bass drum: beats 0,2,4,6 (every 2 beats)
+  for(let b=0;b<8;b+=2){
+    const t=start+b*beatDur;
+    const o=a.createOscillator(),g=a.createGain();
+    o.connect(g);g.connect(a.destination);
+    o.type='sine';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(40,t+0.06);
+    g.gain.setValueAtTime(0.28,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.15);
+    o.start(t);o.stop(t+0.15);_musicNodes.push(o,g);
+  }
+  // Hi-hat: every beat
+  for(let b=0;b<8;b++){
+    const t=start+b*beatDur;
+    const bufSize=a.sampleRate*0.05,buf=a.createBuffer(1,bufSize,a.sampleRate);
+    const data=buf.getChannelData(0);
+    for(let i=0;i<bufSize;i++)data[i]=Math.random()*2-1;
+    const src=a.createBufferSource();src.buffer=buf;
+    const g=a.createGain();const f=a.createBiquadFilter();
+    src.connect(f);f.connect(g);g.connect(a.destination);
+    f.type='highpass';f.frequency.value=6000;
+    g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+    src.start(t);src.stop(t+0.04);_musicNodes.push(src,g,f);
+  }
+  // Guembri pluck: beat 0 (220hz) and beat 4 (165hz)
+  [0,4].forEach(b=>{
+    const t=start+b*beatDur;const f=b===0?220:165;
+    const o=a.createOscillator(),g=a.createGain();
+    o.connect(g);g.connect(a.destination);
+    o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.25);
+    o.start(t);o.stop(t+0.25);_musicNodes.push(o,g);
+  });
+  const twoBars=BEAT*8;
+  _musicTimer=setTimeout(scheduleLoop,twoBars);
+}
+function startBgMusic(){
+  if(!S.music||_musicRunning)return;_musicRunning=true;_musicNodes=[];
+  scheduleLoop();
+}
+function stopBgMusic(){
+  _musicRunning=false;
+  if(_musicTimer){clearTimeout(_musicTimer);_musicTimer=null;}
+  _musicNodes.forEach(n=>{try{n.disconnect();}catch(e){}});_musicNodes=[];
+}
+function toggleMusic(){
+  S.music=!S.music;localStorage.setItem('xo_m',S.music?'on':'off');
+  document.getElementById('musicBtn').textContent=S.music?'🎵':'🎶';
+  if(S.music)startBgMusic();else stopBgMusic();
+}
+
+// ====== ONBOARDING ======
+function goOnboard(n){
+  document.querySelectorAll('.onboard-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('onboard'+n).classList.add('active');
+  if(!window._audioStarted){window._audioStarted=true;ac();if(S.music)startBgMusic();}
+}
+function resetOnboard(){
+  if(S.ws){try{S.ws.close();}catch(e){}}S.ws=null;S.connected=false;upd();
+  document.querySelectorAll('.onboard-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('onboard1').classList.add('active');
+}
+goOnboard(1);
+
+// ====== JOIN ======
+const ji=document.getElementById('joinCode');
+ji.addEventListener('input',()=>{ji.value=ji.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);document.getElementById('joinBtn').disabled=ji.value.length!==6;});
+function handleJoin(){
+  const c=ji.value;if(c.length!==6)return;
+  document.getElementById('joinMsg').textContent='kandiru connection... ⏳';
+  document.getElementById('joinBtn').disabled=true;
+  let timedOut=false;const tm=setTimeout(()=>{timedOut=true;if(S.ws){try{S.ws.close();}catch(e){}}errJoin('Server ma radch, 3awd mra khra');},6000);
+  try{
+    S.isHost=false;S.code=c;
+    const ws=new WebSocket(wsUrl);
+    ws.onopen=()=>{if(!timedOut)ws.send(JSON.stringify({type:'join',code:c}));};
+    ws.onmessage=(e)=>{if(timedOut)return;clearTimeout(tm);const d=JSON.parse(e.data);
+      if(d.type==='joined')connectWS(ws);
+      else if(d.type==='error')errJoin(d.message);
+    };
+    ws.onerror=()=>{clearTimeout(tm);errJoin('Serveur mchi kda');};
+    S.ws=ws;
+  }catch(e){clearTimeout(tm);errJoin('Error');
+  }
+}
+function errJoin(m){document.getElementById('joinMsg').textContent=m;document.getElementById('joinBtn').disabled=false;document.getElementById('c3a').className='character shake';setTimeout(()=>{const e=document.getElementById('c3a');if(e)e.className='character arms-open';},600);}
+
+// ====== CREATE ======
+function startCreateParty(){
+  document.querySelectorAll('.onboard-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('onboard3b').classList.add('active');
+  const ch=document.getElementById('c3b');ch.className='character tap-foot';
+  document.getElementById('waitMsg').innerHTML='kandiru connection... ⏳';
+  let timedOut=false;const tm=setTimeout(()=>{timedOut=true;if(S.ws){try{S.ws.close();}catch(e){}}document.getElementById('createMsg').textContent='Server ma radch, 3awd mra khra';document.getElementById('waitMsg').innerHTML='';ch.className='character shake';},6000);
+  try{
+    const ws=new WebSocket(wsUrl);
+    ws.onopen=()=>{if(!timedOut)ws.send(JSON.stringify({type:'create'}));};
+    ws.onmessage=(e)=>{if(timedOut)return;clearTimeout(tm);const d=JSON.parse(e.data);
+      if(d.type==='created'){S.code=d.code;S.isHost=true;
+        document.getElementById('codeDisplay').textContent=d.code;
+        document.getElementById('waitMsg').innerHTML='t3tile had w9 yak ... 👀';
+      }else if(d.type==='opponent_joined'){
+        ch.className='character happy';document.getElementById('createMsg').textContent='d5l 9sir 🔥';document.getElementById('waitMsg').textContent='';setTimeout(()=>connectWS(ws),500);
+      }
+    };
+    ws.onerror=()=>{clearTimeout(tm);document.getElementById('createMsg').textContent='Server connection failed';ch.className='character shake';};
+    S.ws=ws;
+  }catch(e){clearTimeout(tm);document.getElementById('createMsg').textContent='Error';}
+}
+function genCode(l=6){const c='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';let r='';for(let i=0;i<l;i++)r+=c[Math.random()*c.length|0];return r;}
+function copyCode(){navigator.clipboard.writeText(S.code).then(()=>{document.getElementById('copyBtn').textContent='✅ Copied!';setTimeout(()=>document.getElementById('copyBtn').textContent='📋 Copy Code',2000);});}
+
+// ====== DATA CHANNEL ======
+function connectWS(ws){
+  S.ws=ws;S.connected=true;upd();
+  ws.onmessage=(e)=>{try{hdl(JSON.parse(e.data));}catch(e){}};
+  ws.onclose=()=>{S.connected=false;upd();};
+  startOnline();
+}
+function hdl(d){
+  if(d.type==='move'){
+    if(T.b[d.i]!==''||!T.a)return;
+    T.b[d.i]=T.t;board();
+    const r=T.chk();if(r){T.en(r);return;}
+    T.t=T.t==='X'?'O':'X';info();
+  }else if(d.type==='chat')chat(d.text,'opp');
+  else if(d.type==='rematch'){hideRes();T.rs();startTTT();}
+  else if(d.type==='opponent_disconnected'){chat('⚠️ l sa7bik mchi mawjoud','sys');S.connected=false;upd();T.a=false;}
+}
+
+// ====== ONLINE GAME ======
+function startOnline(){
+  S.gameMode='online';T.p1=S.isHost?'Host':'Guest';T.p2=S.isHost?'Guest':'Host';
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tictactoeScreen').classList.add('active');
+  T.rs();startTTT();
+  document.querySelectorAll('.onboard-screen').forEach(s=>s.classList.remove('active'));
+}
+function startTTT(){
+  T.a=true;
+  document.getElementById('tttBoard').style.display='grid';
+  document.getElementById('tttInfo').style.display='block';
+  document.getElementById('gameChar').style.display='block';
+  if(S.gameMode==='online'){document.getElementById('chatPanel').style.display='flex';chat('🎮 Game started!','sys');}
+  info();document.querySelectorAll('.ttt-cell').forEach((c,i)=>{c.onclick=()=>T.mv(i);});
+  document.getElementById('topBar').classList.add('active');
+}
+function send(d){if(S.ws&&S.ws.readyState===1)try{S.ws.send(JSON.stringify(d));}catch(e){}}
+
+// ====== CHAT ======
+function chat(t,s='self'){
+  const m=document.createElement('div');m.className='chat-msg '+s;m.textContent=t;
+  document.getElementById('chatMsgs').appendChild(m);document.getElementById('chatMsgs').scrollTop=document.getElementById('chatMsgs').scrollHeight;
+}
+document.getElementById('chatSend').onclick=()=>{
+  const t=document.getElementById('chatInput').value.trim();
+  if(!t)return;chat(t,'self');
+  if(S.gameMode==='online')send({type:'chat',text:t});
+  document.getElementById('chatInput').value='';sound('chat');
+};
+document.getElementById('chatInput').addEventListener('keypress',e=>{if(e.key==='Enter')document.getElementById('chatSend').click();});
+document.getElementById('chatMinBtn').onclick=()=>{const p=document.querySelector('.chat-panel');p.classList.toggle('min');p.style.height=p.classList.contains('min')?'46px':'';};
+
+// ====== CHARACTER REACTIONS ======
+function react(t){
+  const el=document.getElementById('charFigure');if(!el)return;
+  el.className='character';
+  if(t==='thinking'){el.className='character tap-foot';setTimeout(()=>{if(el)el.className='character';},1500);}
+  else if(t==='happy'){el.className='character happy';setTimeout(()=>{if(el)el.className='character';},800);}
+  else if(t==='sad'){el.className='character facepalm';setTimeout(()=>{if(el)el.className='character';},800);}
+  else if(t==='shrug'){el.className='character shrug';setTimeout(()=>{if(el)el.className='character';},800);}
+  else if(t==='clap'){el.className='character clap';setTimeout(()=>{if(el)el.className='character';},800);}
+  else if(t==='excited'){el.className='character jump';setTimeout(()=>{if(el)el.className='character';},600);}
+}
+
+// ====== RESULT ======
+function res(e,t,s){
+  document.getElementById('resEmoji').textContent=e;
+  document.getElementById('resTitle').textContent=t;
+  document.getElementById('resSub').textContent=s;
+  document.getElementById('resultOverlay').classList.add('active');
+  document.getElementById('againBtn').onclick=()=>{hideRes();T.rs();T.a=true;if(S.gameMode==='online')send({type:'rematch'});};
+  document.getElementById('menuBtn').onclick=()=>{hideRes();goMenu();};
+}
+function hideRes(){document.getElementById('resultOverlay').classList.remove('active');}
+
+// ====== NAV ======
+function goMenu(){
+  S.gameMode=null;S.connected=false;upd();
+  if(S.ws){try{S.ws.close();}catch(e){}}S.ws=null;
+  document.getElementById('topBar').classList.remove('active');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.onboard-screen').forEach(s=>s.classList.remove('active'));
+  T.rs();document.getElementById('onboard1').classList.add('active');
+}
+function upd(){const d=document.getElementById('connDot');d.className=S.connected?'connection-dot online':'connection-dot';}
+
+// ====== OFFLINE ======
+function startOffline(){
+  document.querySelectorAll('.onboard-screen').forEach(s=>s.classList.remove('active'));
+  setupTTT();
+}
+function setupTTT(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tictactoeScreen').classList.add('active');
+  document.getElementById('topBar').classList.add('active');
+  T.rs();T.a=false;
+  document.getElementById('tttMode').style.display='flex';
+  document.getElementById('tttDiff').style.display='none';
+  document.getElementById('tttNames').style.display='none';
+  document.getElementById('tttBoard').style.display='none';
+  document.getElementById('tttInfo').style.display='none';
+  document.getElementById('gameChar').style.display='none';
+  document.getElementById('chatPanel').style.display='none';
+  S.gameMode=null;
+  document.querySelectorAll('[data-mode]').forEach(b=>{b.onclick=()=>{
+    const m=b.dataset.mode;S.gameMode=m;
+    if(m==='ai'){document.getElementById('tttMode').style.display='none';document.getElementById('tttDiff').style.display='flex';
+      document.querySelectorAll('[data-diff]').forEach(bb=>{bb.onclick=()=>{T.d=bb.dataset.diff;T.p1='You';T.p2='Computer';startTTT();};});}
+    else if(m==='local'){document.getElementById('tttMode').style.display='none';document.getElementById('tttNames').style.display='flex';
+      document.getElementById('startLocal').onclick=()=>{T.p1=document.getElementById('nameX').value||'Player X';T.p2=document.getElementById('nameO').value||'Player O';startTTT();};}
+  };});}
+
+// ====== INIT ======
+document.addEventListener('DOMContentLoaded',()=>{
+  setTimeout(()=>{document.getElementById('loadingScreen').classList.remove('active');},500);
+  S.sound=localStorage.getItem('xo_s')!=='off';S.music=localStorage.getItem('xo_m')!=='off';
+  document.getElementById('soundBtn').textContent=S.sound?'🔊':'🔇';
+  document.getElementById('musicBtn').textContent=S.music?'🎵':'🎶';
+  document.getElementById('soundBtn').onclick=()=>{S.sound=!S.sound;localStorage.setItem('xo_s',S.sound?'on':'off');document.getElementById('soundBtn').textContent=S.sound?'🔊':'🔇';};
+  document.getElementById('musicBtn').onclick=toggleMusic;
+  if(S.music)setTimeout(startBgMusic,500);
+});
+T.rs();
+</script>
+</body>
+</html>
